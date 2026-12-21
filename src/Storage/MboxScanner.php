@@ -75,8 +75,9 @@ final class MboxScanner
             }
 
             $lineStart = str_ends_with($piece, "\n");
-            $previous  = $piece;
-            $offset    += max(1, strlen($piece));
+            // fgets can split CRLF at the chunk boundary. Keep both bytes for the next separator.
+            $previous = "\n" === $piece && str_ends_with($previous, "\r") ? "\r\n" : $piece;
+            $offset   += max(1, strlen($piece));
         }
 
         if ($start < 0) {
