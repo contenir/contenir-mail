@@ -24,7 +24,7 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Nothing.
+- Exclude the full CRLF before an mbox separator even when it spans two read chunks.
 
 ## 0.4.0 - 2026-10-30
 ### Added

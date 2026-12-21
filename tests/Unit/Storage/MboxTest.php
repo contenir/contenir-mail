@@ -34,10 +34,14 @@ use PHPUnit\Framework\TestCase;
 use function array_keys;
 use function array_map;
 use function chmod;
+use function fclose;
 use function file_put_contents;
+use function fopen;
+use function fwrite;
 use function iterator_to_array;
 use function serialize;
 use function str_repeat;
+use function strlen;
 use function unserialize;
 
 #[CoversClass(Mbox::class)]
@@ -376,6 +380,27 @@ final class MboxTest extends TestCase
             (new Mbox(['filename' => $this->file("From a\nSubject: only\n\nbody\n")]))->getMessage(1)
                 ->getSubject(),
         );
+    }
+
+    #[Test]
+    public function excludesBothBytesOfACrlfSplitAcrossChunks(): void
+    {
+        foreach (["\r\n", "\n"] as $ending) {
+            $stream = fopen('php://memory', mode: 'w+b');
+            static::assertIsResource($stream);
+            $first = "From a\n" . str_repeat('a', times: Content::CHUNK - strlen($ending) + 1);
+            $next  = $first . $ending . "From b\n";
+            fwrite($stream, $next . 'body');
+
+            try {
+                static::assertSame(
+                    [[7, strlen($first)], [strlen($next), strlen($next) + 4]],
+                    MboxScanner::findMessages($stream),
+                );
+            } finally {
+                fclose($stream);
+            }
+        }
     }
 
     #[Test]
